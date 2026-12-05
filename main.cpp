@@ -37,6 +37,9 @@ const ll INF = 0x1fffffffffffffff;
 const ll NFP = 1 ? /*1*/998244353LL : /*0*/1000000007LL;
 const vector<pairl> d4 = {{1,0},{0,1},{-1,0},{0,-1}};
 const vector<pairl> d8 = {{1,0},{1,1},{0,1},{-1,1},{-1,0},{-1,-1},{0,-1},{1,-1}};
+template <class T> T& chop(T &b, const T &a, auto op){b=op(b,a);return b;};
+#define chmax(b,a) chop(b,a,[](ll l,ll r){return max(l,r);})
+#define chmin(b,a) chop(b,a,[](ll l,ll r){return min(l,r);})
 ll powll(ll n, ll m)/*ll用のnのm乗.*/{ll res=1,t=n;while(m){if(m&1)res=res*t;t=t*t;m>>=1;}return res;}
 ll sqrtll(ll x)/*ll用のsqrt(x)*/{ll res=(ll)sqrt(x);while((res+1)*(res+1)<=x)res++;while(x<res*res)res--;return res;}
 ll logll(ll x)/*ll用のlog2(x)*/{ll res=(ll)log2(x);if(x==0)return-INF;while(1LL<<(res+1)<=x)res++;while(x<1LL<<res)res--;return res;}
@@ -61,6 +64,16 @@ namespace ztk {
                 ll left = -1, right = -1;
             };
             vector<node> tree;
+            ll stack = -1;
+            void ready(){
+                ll p = stack;
+                stack = -1;
+                if(p!=-1){
+                    T v = tree[p].value.value();
+                    remove(p);
+                    push(v);
+                }
+            }
             ll search(ll p, optional<T> v){
                 if(!tree[p].value.has_value()){
                     return p;
@@ -220,11 +233,17 @@ namespace ztk {
             using const_reference = const T&;
             sorted_vector() = default;
             ~sorted_vector() = default;
+            sorted_vector(size_type n, const_reference v){
+                for(ll i=0; i<n; i++){
+                    push(v);
+                }
+            }
             size_type size(){
                 if(root==-1) return 0;
                 return tree[root].size/2;
             }
             void push(const_reference v){
+                ready();
                 if(root==-1){
                     root = tree.size();
                     tree.push_back({
@@ -253,6 +272,7 @@ namespace ztk {
                 }
             }
             void pop(const_reference v){
+                ready();
                 if(root==-1) return;
                 ll p = search(root,v);
                 if(!tree[p].value.has_value()) return;
@@ -261,6 +281,7 @@ namespace ztk {
                 }
             }
             ll lower_bound(const_reference v){
+                ready();
                 ll res = 0, p = root;
                 while(p!=-1 && tree[p].value.has_value()){
                     if(!cmp(tree[p].value.value(),v)){
@@ -274,6 +295,7 @@ namespace ztk {
                 return res;
             }
             ll upper_bound(const_reference v){
+                ready();
                 ll res = 0, p = root;
                 while(p!=-1 && tree[p].value.has_value()){
                     if(cmp(v,tree[p].value.value())){
@@ -286,7 +308,8 @@ namespace ztk {
                 }
                 return res;
             }
-            const_reference operator[](size_type ix){
+            value_type& operator[](size_type ix){
+                ready();
                 ll p = root;
                 ll ac=0, wa=tree[root].size/2;
                 while(ac+1<wa){
@@ -301,6 +324,7 @@ namespace ztk {
                         wa = ac;
                     }
                 }
+                stack = p;
                 return tree[p].value.value();
             }
     };
@@ -519,11 +543,18 @@ namespace ztk {
             }
     };
     template <ll mod> struct modll {
-        ll value;
-        modll() : value(0LL){}
+        ll value = 0;
+        bool valid = true;
+        modll() : value(0LL), valid(true){}
         modll(const ll &a){
             value = a%mod;
             if(value<0) value += mod;
+            finish();
+        }
+        void finish(){
+            if(!valid){
+                value = -0x8000000000000000;
+            }
         }
         modll<mod> inv() const{
             struct tpl{
@@ -535,10 +566,16 @@ namespace ztk {
                 t0 = {t0.x-q*t1.x, t0.y-q*t1.y, t0.r-q*t1.r};
                 swap(t0,t1);
             }
-            return modll<mod>(t0.x);
+            modll<mod> res = t0.x;
+            if(res.value==0){
+                res.valid = false;
+            }
+            return res; 
         }
         modll<mod>& operator+=(const modll<mod> &a){
             value = (value+a.value)%mod;
+            valid &= a.valid;
+            finish();
             return *this;
         }
         friend modll<mod> operator+(const modll<mod> &b, const modll<mod> &a){
@@ -546,6 +583,8 @@ namespace ztk {
         }
         modll<mod>& operator-=(const modll<mod> &a){
             value = (value-a.value +mod)%mod;
+            valid &= a.valid;
+            finish();
             return *this;
         }
         friend modll<mod> operator-(const modll<mod> &b, const modll<mod> &a){
@@ -553,6 +592,8 @@ namespace ztk {
         }
         modll<mod>& operator*=(const modll<mod> &a){
             value = value*a.value %mod;
+            valid &= a.valid;
+            finish();
             return *this;
         }
         friend modll<mod> operator*(const modll<mod> &b, const modll<mod> &a){
@@ -566,6 +607,7 @@ namespace ztk {
                 r *= r;
                 a >>= 1;
             }
+            finish();
             return *this;
         }
         friend modll<mod> operator^(const modll<mod> &b, const ll &a){
@@ -579,7 +621,7 @@ namespace ztk {
             return modll<mod>(b) /= a;
         }
         friend bool operator==(const modll<mod> &b, const modll<mod> &a){
-            return b.value == a.value;
+            return b.valid && a.valid && b.value==a.value;
         }
     };
     template <class T> struct vec2 {

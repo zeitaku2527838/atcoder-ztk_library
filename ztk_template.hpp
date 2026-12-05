@@ -40,16 +40,18 @@ const ll INF = 0x1fffffffffffffff;
 const ll NFP = 1 ? /*1*/998244353LL : /*0*/1000000007LL;
 const vector<pairl> d4 = {{1,0},{0,1},{-1,0},{0,-1}};
 const vector<pairl> d8 = {{1,0},{1,1},{0,1},{-1,1},{-1,0},{-1,-1},{0,-1},{1,-1}};
+template <class T> T& chop(T &b, const T &a, auto op){b=op(b,a);return b;};
+#define chmax(b,a) chop(b,a,[](ll l,ll r){return max(l,r);})
+#define chmin(b,a) chop(b,a,[](ll l,ll r){return min(l,r);})
 ll powll(ll n, ll m)/*ll用のnのm乗.*/{ll res=1,t=n;while(m){if(m&1)res=res*t;t=t*t;m>>=1;}return res;}
-ll sqrtll(ll x)/*ll用のsqrt(x)*/{ll res=(ll)sqrt(x);while((res+1)*(res+1)<=x)res++;while(x<res*res)res--;return res;};
+ll sqrtll(ll x)/*ll用のsqrt(x)*/{ll res=(ll)sqrt(x);while((res+1)*(res+1)<=x)res++;while(x<res*res)res--;return res;}
+ll logll(ll x)/*ll用のlog2(x)*/{ll res=(ll)log2(x);if(x==0)return-INF;while(1LL<<(res+1)<=x)res++;while(x<1LL<<res)res--;return res;}
 ll modpow(ll n, ll m, ll p)/*nのm乗を正整数pで割った余り.*/{ll res=1%p;while(m){if(m&1)res=res*n%p;n=n*n%p;m>>=1;}return res;}
 #define mpow(n,m) modpow(n,m,NFP) /*法が混在しているときに用いてはならない.*/
 ll modinv(ll n,ll p)/*nの,nと互いに素な正整数pを法とするmod逆元.*/{struct tpl{ll x,y,r;};tpl t0={1,0,n},t1={0,1,p};while(t1.r){ll q=t0.r/t1.r;t0={t0.x-q*t1.x,t0.y-q*t1.y,t0.r-q*t1.r};swap(t0,t1);}if(t0.r==1)return(t0.x%p+p)%p;else throw runtime_error("`modinv` requires coprime arguments");}
 #define minv(n) modinv(n,NFP) /*法が混在しているときに用いてはならない.*/
 pair<vecl,vecl> modfac(ll n, ll p)/*n以下の非負整数iの階乗をiと互いに素な正整数pで割った余りとそのmod逆元の配列*/{pair<vecl,vecl> res;auto&[pt,nt]=res;pt.resize(n+1),nt.resize(n+1);pt[0]=1;rep(i,n)pt[i+1]=pt[i]*(i+1)%p;nt[n]=modinv(pt[n],p);rep(i,n)nt[n-i-1]=nt[n-i]*(n-i)%p;return res;}
 #define mfac(n) modfac(n,NFP) /*法が混在しているときに用いてはならない.*/
-vecl imos(ll n,vector<pair<ll,pairl>> sec)/*nマスのグリッドにおける重みつき1次元imos法,半開区間[x_in,x_out)で入力.*/{ll s = sec.size();vecl g0(n+1),g1(n+1);rep(i,s){auto [w,sc]=sec[i];auto [a,b]=sc;g0[a]+=w,g0[b]-=w;}ll del=0;rep(i,n+1){del+=g0[i];g1[i]+=del;}g1.pop_back();return g1;}
-vvecl iimos(ll n,ll m,vector<pair<ll,pair<pairl,pairl>>> sec)/*n*mマスのグリッドにおける重みつき2次元imos法,半開区間列{[x_in,x_out),[y_in,y_out)}で入力.*/{ll s=sec.size();vvecl g0(n+1,vecl(m+1)),g1(n+1,vecl(m+1)),g2(n+1,vecl(m+1));rep(i,s){auto [w,sc]=sec[i];auto [a,b]=sc.first;auto [c,d]=sc.second;g0[a][c]+=w,g0[a][d]-=w,g0[b][c]-=w,g0[b][d]+=w;}ll del=0;rep(i,m+1)rep(j,n+1){del+=g0[j][i];g1[j][i]+=del;}rep(i,n+1){rep(j,m+1){del+=g1[i][j];g2[i][j]+=del;}g2[i].pop_back();}g2.pop_back();return g2;}  
 ll gcd(ll n, ll m)/*正整数n,mの最大公約数(n,mの大小を問わない)*/{if(n<m)swap(n,m);ll r=n%m;if(r)return gcd(m,r);else return m;};
 ll randll(ll n)/*シード値をnとする一様非負整数乱数*/{mt19937_64 mt(n);uniform_int_distribution<ll> dis((ll)0,0x7fffffffffffffff);return dis(mt);}
 ll clockll()/*ll用の現在時刻[ns](初期時刻は不定)*/{return (chrono::duration_cast<chrono::nanoseconds>(chrono::steady_clock::now().time_since_epoch())).count();}
@@ -65,6 +67,16 @@ namespace ztk {
                 ll left = -1, right = -1;
             };
             vector<node> tree;
+            ll stack = -1;
+            void ready(){
+                ll p = stack;
+                stack = -1;
+                if(p!=-1){
+                    T v = tree[p].value.value();
+                    remove(p);
+                    push(v);
+                }
+            }
             ll search(ll p, optional<T> v){
                 if(!tree[p].value.has_value()){
                     return p;
@@ -224,11 +236,17 @@ namespace ztk {
             using const_reference = const T&;
             sorted_vector() = default;
             ~sorted_vector() = default;
+            sorted_vector(size_type n, const_reference v){
+                for(ll i=0; i<n; i++){
+                    push(v);
+                }
+            }
             size_type size(){
                 if(root==-1) return 0;
                 return tree[root].size/2;
             }
             void push(const_reference v){
+                ready();
                 if(root==-1){
                     root = tree.size();
                     tree.push_back({
@@ -257,6 +275,7 @@ namespace ztk {
                 }
             }
             void pop(const_reference v){
+                ready();
                 if(root==-1) return;
                 ll p = search(root,v);
                 if(!tree[p].value.has_value()) return;
@@ -265,6 +284,7 @@ namespace ztk {
                 }
             }
             ll lower_bound(const_reference v){
+                ready();
                 ll res = 0, p = root;
                 while(p!=-1 && tree[p].value.has_value()){
                     if(!cmp(tree[p].value.value(),v)){
@@ -278,6 +298,7 @@ namespace ztk {
                 return res;
             }
             ll upper_bound(const_reference v){
+                ready();
                 ll res = 0, p = root;
                 while(p!=-1 && tree[p].value.has_value()){
                     if(cmp(v,tree[p].value.value())){
@@ -290,7 +311,8 @@ namespace ztk {
                 }
                 return res;
             }
-            const_reference operator[](size_type ix){
+            value_type& operator[](size_type ix){
+                ready();
                 ll p = root;
                 ll ac=0, wa=tree[root].size/2;
                 while(ac+1<wa){
@@ -305,6 +327,7 @@ namespace ztk {
                         wa = ac;
                     }
                 }
+                stack = p;
                 return tree[p].value.value();
             }
     };
@@ -523,11 +546,18 @@ namespace ztk {
             }
     };
     template <ll mod> struct modll {
-        ll value;
-        modll() : value(0LL){}
+        ll value = 0;
+        bool valid = true;
+        modll() : value(0LL), valid(true){}
         modll(const ll &a){
             value = a%mod;
             if(value<0) value += mod;
+            finish();
+        }
+        void finish(){
+            if(!valid){
+                value = -0x8000000000000000;
+            }
         }
         modll<mod> inv() const{
             struct tpl{
@@ -539,10 +569,16 @@ namespace ztk {
                 t0 = {t0.x-q*t1.x, t0.y-q*t1.y, t0.r-q*t1.r};
                 swap(t0,t1);
             }
-            return modll<mod>(t0.x);
+            modll<mod> res = t0.x;
+            if(res.value==0){
+                res.valid = false;
+            }
+            return res; 
         }
         modll<mod>& operator+=(const modll<mod> &a){
             value = (value+a.value)%mod;
+            valid &= a.valid;
+            finish();
             return *this;
         }
         friend modll<mod> operator+(const modll<mod> &b, const modll<mod> &a){
@@ -550,6 +586,8 @@ namespace ztk {
         }
         modll<mod>& operator-=(const modll<mod> &a){
             value = (value-a.value +mod)%mod;
+            valid &= a.valid;
+            finish();
             return *this;
         }
         friend modll<mod> operator-(const modll<mod> &b, const modll<mod> &a){
@@ -557,6 +595,8 @@ namespace ztk {
         }
         modll<mod>& operator*=(const modll<mod> &a){
             value = value*a.value %mod;
+            valid &= a.valid;
+            finish();
             return *this;
         }
         friend modll<mod> operator*(const modll<mod> &b, const modll<mod> &a){
@@ -570,6 +610,7 @@ namespace ztk {
                 r *= r;
                 a >>= 1;
             }
+            finish();
             return *this;
         }
         friend modll<mod> operator^(const modll<mod> &b, const ll &a){
@@ -583,7 +624,7 @@ namespace ztk {
             return modll<mod>(b) /= a;
         }
         friend bool operator==(const modll<mod> &b, const modll<mod> &a){
-            return b.value == a.value;
+            return b.valid && a.valid && b.value==a.value;
         }
     };
     template <class T> struct vec2 {
