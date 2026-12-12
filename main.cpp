@@ -717,6 +717,96 @@ namespace ztk {
             return l>r || l==r;
         }
     };
+    struct fraction {
+        ll num=0;
+        ll div=1;
+        fraction() : num(0),div(1) {}
+        fraction(const pair<ll,ll> &a){
+            num = a.first;
+            div = a.second;
+            simplify();
+        }
+        fraction(const ll &a){
+            num = a;
+            div = 1;
+        }
+        fraction& simplify(){
+            if(div<0){
+                num *= div/abs(div);
+                div = abs(div);
+            }
+            if(num==0){
+                div = 1;
+                return *this;
+            }
+            ll x=max(abs(num),div), y=min(abs(num),div), r=x%y;
+            while(r){
+                x=y;
+                y=r;
+                r=x%y;
+            }
+            num /= y;
+            div /= y;
+            return *this;
+        }
+        fraction inv() const{
+            fraction res = pair<ll,ll>({div,num});
+            res.simplify();
+            return res;
+        }
+        fraction& operator+=(const fraction &a){
+            num = num * a.div + a.num * div;
+            div = div * a.div;
+            simplify();
+            return *this;
+        }
+        fraction& operator-=(const fraction &a){
+            num = num * a.div - a.num * div;
+            div = div * a.div;
+            simplify();
+            return *this;
+        }
+        fraction& operator*=(const fraction &a){
+            num *= a.num;
+            div *= a.div;
+            simplify();
+            return *this;
+        }
+        fraction& operator/=(const fraction &a){
+            fraction ca = a;
+            num *= ca.div;
+            div *= ca.num;
+            simplify();
+            return *this;
+        }
+        friend fraction operator+(const fraction &b, const fraction &a){
+            return fraction(b) += a;
+        }
+        friend fraction operator-(const fraction &b, const fraction &a){
+            return fraction(b) -= a;
+        }
+        friend fraction operator*(const fraction &b, const fraction &a){
+            return fraction(b) *= a;
+        }
+        friend fraction operator/(const fraction &b, const fraction &a){
+            return fraction(b) /= a;
+        }
+        friend bool operator==(const fraction &l, const fraction &r){
+            return l.num==r.num && l.div==r.div;
+        }
+        friend bool operator<(const fraction &l, const fraction &r){
+            return l.num*r.div < r.num*l.div;
+        }
+        friend bool operator>(const fraction &l, const fraction &r){
+            return l.num*r.div > r.num*l.div;
+        }
+        friend bool operator<=(const fraction &l, const fraction &r){
+            return l<r || l==r;
+        }
+        friend bool operator>=(const fraction &l, const fraction &r){
+            return l>r || l==r;
+        }
+    };
 }
 using mll = ztk::modll<NFP>;/*法が混在しているときに用いてはならない.*/
 using v2l = ztk::vec2<ll>;
